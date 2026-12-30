@@ -88,6 +88,4 @@ Keep a backup, confirm the active project on the machine and stop the sequencer.
 
 Run `uv sync --locked`, then `uv run --locked ruff check` and `uv run --locked python -m pytest`. Use synthetic fixtures. Keep your own projects, samples and device captures out of pull requests. [Build and verify a release](docs/guide.md#release-checks).
 
-Derived from [Jamie Dubs' Digitakt + Digitone MCP](https://github.com/jamiew/digitakt-digitone-mcp/tree/e616143). Includes Digitakt Pattern Builder and uses format research from [elk-herd](https://forge.glyphic.com/mark/elk-herd).
-
-[MIT license](LICENSE) · [Third-party notices](THIRD_PARTY_NOTICES.md)
+[License](LICENSE) · [Third-party notices](THIRD_PARTY_NOTICES.md)
