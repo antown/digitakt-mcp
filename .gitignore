@@ -1,0 +1,20 @@
+.venv*/
+.pytest_cache/
+.ruff_cache/
+__pycache__/
+*.pyc
+.DS_Store
+*.log
+*.syx
+*.dtprj
+*.mid
+*.wav
+.env
+build/
+dist/
+
+# Local captures and operator backups
+work/
+*.payload
+*.bundle
+.env.*
