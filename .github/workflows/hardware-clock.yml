@@ -1,7 +1,9 @@
-name: Digitakt Mk1 checks and draft releases
+name: Digitakt MCP checks and draft releases
 on:
   pull_request:
   push:
+    branches: [main]
+    paths: ['.github/releases/*.md']
     tags: ['hw-v*']
 permissions:
   contents: read
@@ -43,10 +45,10 @@ jobs:
           uv pip install --python "$envdir/bin/python" dist/*.whl
           uv pip check --python "$envdir/bin/python"
           "$envdir/bin/python" -I scripts/check_release.py --smoke
-      - if: github.ref_type == 'tag' && matrix.python == '3.12'
+      - if: github.event_name == 'push' && matrix.python == '3.12'
         run: cd dist && sha256sum *.whl *.tar.gz > SHA256SUMS
       - uses: actions/upload-artifact@v7
-        if: github.ref_type == 'tag' && matrix.python == '3.12'
+        if: github.event_name == 'push' && matrix.python == '3.12'
         with:
           name: package
           if-no-files-found: error
@@ -55,23 +57,40 @@ jobs:
             dist/*.tar.gz
             dist/SHA256SUMS
   draft:
-    if: github.event_name == 'push' && startsWith(github.ref, 'refs/tags/hw-v')
+    if: github.event_name == 'push' && (github.ref == 'refs/heads/main' || startsWith(github.ref, 'refs/tags/hw-v'))
     needs: package
     runs-on: ubuntu-latest
     timeout-minutes: 5
     permissions:
       contents: write
     steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
       - uses: actions/download-artifact@v8
         with:
           name: package
           path: dist
-      - name: Create a draft from the verified tag
+      - name: Stage a draft for manual review
         run: |
-          cd dist
-          sha256sum --check SHA256SUMS
-          flags=(--verify-tag --draft --generate-notes)
-          if [[ "$GITHUB_REF_NAME" =~ (a|b|rc)[0-9]+$ ]]; then flags+=(--prerelease); fi
-          gh release create "$GITHUB_REF_NAME" *.whl *.tar.gz SHA256SUMS --repo "$GITHUB_REPOSITORY" "${flags[@]}"
+          (cd dist && sha256sum --check SHA256SUMS)
+          version=$(python3 -c 'import tomllib; print(tomllib.load(open("pyproject.toml", "rb"))["project"]["version"])')
+          tag="hw-v$version"
+          notes=".github/releases/$tag.md"
+          flags=(--draft --title "Digitakt MCP $version")
+          if [[ "$GITHUB_REF_TYPE" == tag ]]; then
+            [[ "$tag" == "$GITHUB_REF_NAME" ]] || exit 1
+            flags+=(--verify-tag)
+          else
+            [[ -s "$notes" ]] || exit 0
+            flags+=(--target "$GITHUB_SHA")
+          fi
+          if [[ -s "$notes" ]]; then flags+=(--notes-file "$notes"); else flags+=(--generate-notes); fi
+          if [[ "$version" =~ (a|b|rc)[0-9]+$ ]]; then flags+=(--prerelease); fi
+          if gh release view "$tag" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
+            echo "Release already exists. Leaving it unchanged."
+            exit 0
+          fi
+          gh release create "$tag" dist/*.whl dist/*.tar.gz dist/SHA256SUMS --repo "$GITHUB_REPOSITORY" "${flags[@]}"
         env:
           GH_TOKEN: ${{ github.token }}
