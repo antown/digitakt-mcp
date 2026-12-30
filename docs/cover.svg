@@ -1,0 +1,28 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="0 0 1280 416" width="1280" height="416" role="img" aria-labelledby="name description">
+  <title id="name">Digitakt MCP</title>
+  <desc id="description">Two interlocking waves in black and vermilion, sliced into sixteen sequencer steps on warm white.</desc>
+  <defs>
+    <clipPath id="steps">
+      <path d="M624 0h31v416h-31z M662 0h31v416h-31z M700 0h31v416h-31z M738 0h31v416h-31z
+               M776 0h31v416h-31z M814 0h31v416h-31z M852 0h31v416h-31z M890 0h31v416h-31z
+               M928 0h31v416h-31z M966 0h31v416h-31z M1004 0h31v416h-31z M1042 0h31v416h-31z
+               M1080 0h31v416h-31z M1118 0h31v416h-31z M1156 0h31v416h-31z M1194 0h31v416h-31z"/>
+    </clipPath>
+    <path id="wave" d="M624 188C693 188 706 44 780 44S875 99 924 148S1017 248 1070 248S1158 188 1225 188V228C1158 228 1144 372 1070 372S973 317 924 268S832 168 780 168S691 228 624 228Z"/>
+  </defs>
+  <path fill="#f3f1e8" d="M0 0h1280v416H0z"/>
+  <g font-family="Arial, Helvetica, sans-serif" fill="#17191b">
+    <g fill="#e94720">
+      <path d="M64 54h5v9h-5z M73 47h5v23h-5z M82 42h5v33h-5z M91 50h5v17h-5z M100 54h5v9h-5z"/>
+    </g>
+    <text x="121" y="65" font-weight="700" font-size="18" letter-spacing="2.1">MODEL CONTEXT PROTOCOL</text>
+    <g font-weight="bold" font-size="146" letter-spacing="-8">
+      <text x="54" y="205">Digitakt</text>
+      <text x="54" y="358" fill="#e94720">MCP</text>
+    </g>
+  </g>
+  <g clip-path="url(#steps)">
+    <use xlink:href="#wave" fill="#17191b" transform="translate(0 416) scale(1 -1)"/>
+    <use xlink:href="#wave" fill="#e94720"/>
+  </g>
+</svg>

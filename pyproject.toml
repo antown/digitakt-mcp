@@ -1,0 +1,35 @@
+[project]
+name = "digitakt-mk1-mcp"
+version = "0.17.0b1"
+description = "Digitakt MCP for samples, patterns, effects and Song Mode over USB MIDI. Tested on Digitakt Mk1 with OS 1.51A."
+readme = "README.md"
+requires-python = ">=3.11"
+license = "MIT"
+license-files = ["LICENSE", "LICENSE.*", "THIRD_PARTY_NOTICES.md"]
+dependencies = ["anyio>=4,<5", "mcp>=2.3.0,<3", "mido>=1.3.3,<2", "python-rtmidi>=1.5.8,<2", "pydantic>=2,<3"]
+
+[project.scripts]
+digitakt = "digitakt.server:main"
+
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[tool.hatch.build.targets.wheel]
+packages = ["digitakt"]
+
+[tool.hatch.build.targets.sdist]
+include = ["digitakt", "tests", "serve.py", "README.md", "README.ru.md", "docs/cover.svg", "docs/guide.md", "scripts/check_release.py", "LICENSE*", "THIRD_PARTY_NOTICES.md", "uv.lock"]
+
+[dependency-groups]
+dev = ["pytest>=9.2.0", "pytest-asyncio>=1.4.1.post1", "ruff>=0.17.4"]
+
+[tool.pytest.ini_options]
+asyncio_mode = "auto"
+asyncio_default_fixture_loop_scope = "function"
+testpaths = ["tests"]
+addopts = "-p no:cacheprovider --strict-markers -q"
+
+[tool.ruff]
+line-length = 120
+exclude = ["digitakt/pattern_builder.py"]

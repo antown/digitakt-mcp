@@ -1,0 +1,77 @@
+name: Digitakt Mk1 checks and draft releases
+on:
+  pull_request:
+  push:
+    tags: ['hw-v*']
+permissions:
+  contents: read
+jobs:
+  package:
+    strategy:
+      matrix:
+        include:
+          - os: ubuntu-latest
+            python: '3.11'
+          - os: ubuntu-latest
+            python: '3.12'
+          - os: macos-latest
+            python: '3.13'
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: astral-sh/setup-uv@v10.4.2
+        with:
+          python-version: ${{ matrix.python }}
+      - if: runner.os == 'Linux'
+        run: sudo apt-get update && sudo apt-get install -y libasound2-dev
+      - run: uv sync --locked
+      - run: uv run --locked ruff check
+      - run: uv run --locked python -m pytest
+      - run: uv build
+      - name: Check archive contents, licenses and release version
+        run: |
+          args=()
+          if [[ "$GITHUB_REF_TYPE" == tag ]]; then args=(--tag "$GITHUB_REF_NAME"); fi
+          uv run --locked python scripts/check_release.py "${args[@]}"
+      - name: Install wheel and list tools from a fresh environment
+        run: |
+          envdir="$RUNNER_TEMP/installed-wheel"
+          UV_PROJECT_ENVIRONMENT="$envdir" uv sync --locked --no-dev --no-install-project --python "${{ matrix.python }}"
+          uv pip install --python "$envdir/bin/python" dist/*.whl
+          uv pip check --python "$envdir/bin/python"
+          "$envdir/bin/python" -I scripts/check_release.py --smoke
+      - if: github.ref_type == 'tag' && matrix.python == '3.12'
+        run: cd dist && sha256sum *.whl *.tar.gz > SHA256SUMS
+      - uses: actions/upload-artifact@v7
+        if: github.ref_type == 'tag' && matrix.python == '3.12'
+        with:
+          name: package
+          if-no-files-found: error
+          path: |
+            dist/*.whl
+            dist/*.tar.gz
+            dist/SHA256SUMS
+  draft:
+    if: github.event_name == 'push' && startsWith(github.ref, 'refs/tags/hw-v')
+    needs: package
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v8
+        with:
+          name: package
+          path: dist
+      - name: Create a draft from the verified tag
+        run: |
+          cd dist
+          sha256sum --check SHA256SUMS
+          flags=(--verify-tag --draft --generate-notes)
+          if [[ "$GITHUB_REF_NAME" =~ (a|b|rc)[0-9]+$ ]]; then flags+=(--prerelease); fi
+          gh release create "$GITHUB_REF_NAME" *.whl *.tar.gz SHA256SUMS --repo "$GITHUB_REPOSITORY" "${flags[@]}"
+        env:
+          GH_TOKEN: ${{ github.token }}
